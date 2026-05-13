@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: yuyu-ai-server
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python yuyu-server.py
+    plan: free

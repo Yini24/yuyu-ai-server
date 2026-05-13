@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YUYU AI — 爆款影片分析</title>
+<style>
+:root{
+  --bg:#0a0a0f;--card:#13131a;--card2:#1a1a24;--line:rgba(255,255,255,.06);
+  --text:#eaeaf0;--soft:#9094a8;--accent:#8b5cf6;--accent2:#6d28d9;
+  --blue:#3b82f6;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--r:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang TC','Microsoft JhengHei',sans-serif;line-height:1.6;min-height:100vh}
+
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:52px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:100;background:rgba(10,10,15,.92);backdrop-filter:blur(20px)}
+.brand{font-weight:900;font-size:.95rem;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.tbr{display:flex;align-items:center;gap:8px}
+.srv-badge{display:flex;align-items:center;gap:5px;font-size:.72rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--soft);cursor:pointer;transition:all .3s}
+.srv-badge.on{border-color:rgba(16,185,129,.35);color:var(--green);background:rgba(16,185,129,.07)}
+.srv-badge.off{border-color:rgba(239,68,68,.3);color:var(--red);background:rgba(239,68,68,.06)}
+.sdot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.tbtn{font-size:.75rem;color:var(--soft);background:none;border:1px solid var(--line);padding:5px 12px;border-radius:8px;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:5px}
+.tbtn:hover{border-color:var(--accent);color:var(--accent)}
+.kdot{width:6px;height:6px;border-radius:50%;background:var(--red)}
+.kdot.ok{background:var(--green)}
+
+.hero{text-align:center;padding:60px 24px 44px}
+.hero h1{font-size:clamp(1.8rem,5vw,2.8rem);font-weight:900;letter-spacing:-.5px;line-height:1.15;margin-bottom:12px}
+.hero h1 em{font-style:normal;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{color:var(--soft);font-size:.9rem;max-width:440px;margin:0 auto}
+
+.wrap{max-width:660px;margin:0 auto;padding:0 22px 64px}
+
+.mtabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px}
+.mtab{flex:1;padding:8px;border-radius:8px;font-size:.82rem;font-weight:600;text-align:center;cursor:pointer;border:none;background:none;color:var(--soft);transition:all .18s}
+.mtab.active{background:var(--card2);color:var(--text)}
+
+.url-row{display:flex;gap:7px}
+.url-in{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px;color:var(--text);font-size:.88rem;outline:none;transition:border-color .18s}
+.url-in:focus{border-color:var(--accent)}
+.url-in::placeholder{color:var(--soft)}
+.abtn{padding:11px 18px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-weight:700;font-size:.85rem;cursor:pointer;transition:all .18s;white-space:nowrap}
+.abtn:hover{background:var(--accent2)}
+.abtn:disabled{opacity:.4;cursor:not-allowed}
+.plats{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.plat{font-size:.67rem;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 9px;color:var(--soft)}
+
+.no-srv{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:none}
+.no-srv h4{font-size:.82rem;font-weight:700;color:var(--red);margin-bottom:6px}
+.no-srv p{font-size:.78rem;color:var(--soft);line-height:1.8}
+.no-srv code{background:var(--card2);padding:2px 6px;border-radius:4px;font-size:.75rem;color:var(--text)}
+
+.dzone{border:1.5px dashed rgba(139,92,246,.3);border-radius:var(--r);padding:34px 24px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(139,92,246,.02)}
+.dzone:hover,.dzone.drag{border-color:var(--accent);background:rgba(139,92,246,.06)}
+.dzone.loaded{border-color:var(--green);border-style:solid;background:rgba(16,185,129,.03)}
+.dz-ico{font-size:2.2rem;margin-bottom:8px}
+.dzone h3{font-size:.9rem;font-weight:700;margin-bottom:3px}
+.dzone small{font-size:.74rem;color:var(--soft)}
+#fileInput{display:none}
+
+.prev-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-top:12px;display:none}
+.prev-hd{padding:10px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.prev-name{font-size:.78rem;font-weight:600;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prev-meta{font-size:.68rem;color:var(--soft);display:flex;gap:10px}
+#vid{width:100%;max-height:280px;background:#000;display:block}
+.prev-ft{padding:9px 15px;display:flex;align-items:center;justify-content:space-between}
+.prev-hint{font-size:.72rem;color:var(--soft)}
+.rbtn{font-size:.72rem;color:var(--soft);cursor:pointer;border:none;background:none;padding:4px 7px;border-radius:5px;transition:color .18s}
+.rbtn:hover{color:var(--text)}
+
+.prog-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-top:12px;display:none}
+.stages{display:flex;gap:4px;margin-bottom:14px;flex-wrap:wrap}
+.stg{flex:1;min-width:80px;padding:7px 6px;border-radius:8px;background:var(--card2);border:1px solid var(--line);text-align:center;font-size:.68rem;color:var(--soft);transition:all .25s}
+.stg .si{font-size:.9rem;margin-bottom:2px}
+.stg.active{border-color:var(--accent);background:rgba(139,92,246,.1);color:var(--accent)}
+.stg.done{border-color:var(--green);background:rgba(16,185,129,.07);color:var(--green)}
+.pt{height:5px;background:var(--card2);border-radius:999px;overflow:hidden;margin-bottom:7px}
+.pf{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--blue));transition:width .4s}
+.ptxt{font-size:.75rem;color:var(--soft)}
+
+#results{max-width:660px;margin:0 auto;padding:0 22px 80px;display:none}
+.res-h{font-size:1.05rem;font-weight:800;margin-bottom:3px}
+.res-s{font-size:.73rem;color:var(--soft);margin-bottom:16px}
+
+.rtabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:16px}
+.rtabs::-webkit-scrollbar{display:none}
+.rtab{padding:8px 12px;border:none;background:none;font-size:.77rem;font-weight:600;color:var(--soft);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s}
+.rtab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.rtab:hover:not(.active){color:var(--text)}
+.rpane{display:none}
+.rpane.active{display:block}
+
+.sum-card{background:linear-gradient(135deg,rgba(139,92,246,.07),rgba(59,130,246,.06));border:1px solid rgba(139,92,246,.18);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.sum-lbl{font-size:.62rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+.sum-card p{font-size:.84rem;line-height:1.75}
+.chips{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.chip{font-size:.68rem;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.chip strong{color:var(--accent)}
+
+.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+@media(max-width:400px){.scores{grid-template-columns:repeat(2,1fr)}}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:center}
+.sc-n{font-size:1.6rem;font-weight:900}
+.sc-l{font-size:.63rem;color:var(--soft);margin-top:2px}
+.sc-tr{height:3px;background:var(--card2);border-radius:999px;margin-top:6px;overflow:hidden}
+.sc-fi{height:100%;border-radius:999px;transition:width 1.2s}
+
+.tl{display:flex;flex-direction:column;gap:6px}
+.tlr{display:flex;gap:8px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;transition:border-color .18s}
+.tlr:hover{border-color:rgba(139,92,246,.2)}
+.tlr.rh{border-left:3px solid var(--red)}
+.tlr.rm{border-left:3px solid var(--yellow)}
+.tlr.rl{border-left:3px solid var(--green)}
+.tlt{width:72px;min-height:48px;flex-shrink:0;background:#111;position:relative}
+.tlt img{width:100%;height:100%;object-fit:cover;display:block}
+.tlt-t{position:absolute;bottom:2px;left:2px;background:rgba(0,0,0,.8);color:#fff;font-size:.57rem;font-weight:700;padding:1px 4px;border-radius:3px}
+.tli{flex:1;padding:8px 10px}
+.tli-top{display:flex;align-items:center;gap:5px;margin-bottom:2px;flex-wrap:wrap}
+.rtag{font-size:.58rem;font-weight:700;padding:2px 6px;border-radius:999px}
+.eng{display:flex;align-items:center;gap:4px}
+.engb{width:46px;height:3px;background:var(--card2);border-radius:999px;overflow:hidden}
+.engf{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--green),var(--blue))}
+.engn{font-size:.58rem;color:var(--soft)}
+.tls{font-size:.78rem;font-weight:600;margin-bottom:1px}
+.tlo{font-size:.72rem;color:var(--soft)}
+
+.alist{display:flex;flex-direction:column;gap:6px}
+.ai{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.ai-ic{font-size:1rem;flex-shrink:0;margin-top:1px}
+.ai-b h4{font-size:.82rem;font-weight:700;margin-bottom:2px}
+.ai-b p{font-size:.77rem;color:var(--soft);line-height:1.6}
+.sev{font-size:.58rem;font-weight:700;padding:2px 6px;border-radius:999px;margin-bottom:4px;display:inline-block}
+
+.clb{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px;margin-bottom:8px}
+.clb h3{font-size:.78rem;font-weight:800;margin-bottom:8px;display:flex;align-items:center;gap:5px}
+.clr{display:flex;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:.77rem}
+.clr:last-child{border-bottom:none}
+.ci{font-weight:700;flex-shrink:0;color:var(--green)}
+.ci.bad{color:var(--red)}
+.clt{color:var(--soft)}
+
+/* MODAL */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px}
+.mbg.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;width:100%;max-width:400px}
+.modal h2{font-size:.98rem;font-weight:800;margin-bottom:5px}
+.modal p{font-size:.77rem;color:var(--soft);margin-bottom:12px;line-height:1.6}
+.modal a{color:var(--accent);font-size:.75rem;display:block;margin-bottom:10px}
+.modal a:hover{text-decoration:underline}
+.modal input{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--text);font-size:.83rem;outline:none;transition:border-color .18s;margin-bottom:10px}
+.modal input:focus{border-color:var(--accent)}
+.modal-r{display:flex;gap:7px;justify-content:flex-end}
+.bs{padding:8px 14px;background:var(--card2);border:1px solid var(--line);color:var(--soft);border-radius:8px;font-size:.78rem;font-weight:600;cursor:pointer}
+.bs:hover{color:var(--text)}
+.bp{padding:8px 16px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:.78rem;font-weight:700;cursor:pointer}
+.bp:hover{background:var(--accent2)}
+
+.toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--line);color:var(--text);padding:10px 15px;border-radius:9px;font-size:.77rem;z-index:999;animation:fi .2s}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">YUYU AI 爆款影片分析</div>
+  <div class="tbr">
+    <div class="srv-badge off" id="srvBadge" onclick="openSrvModal()" title="點擊設定伺服器">
+      <span class="sdot"></span><span id="srvTxt">後端離線</span>
+    </div>
+    <button class="tbtn" onclick="openKeyModal()"><span class="kdot" id="kdot"></span>API Key</button>
+  </div>
+</header>
+
+<div class="hero">
+  <h1>貼連結<br><em>AI 幫你拆解爆款</em></h1>
+  <p>YouTube、TikTok、Instagram 直接貼連結，AI 以短影音運營師視角逐幀分析</p>
+</div>
+
+<div class="wrap">
+  <div class="mtabs">
+    <button class="mtab active" id="tabU" onclick="swM('url')">🔗 貼上連結</button>
+    <button class="mtab" id="tabF" onclick="swM('file')">📁 上傳檔案</button>
+  </div>
+
+  <!-- URL -->
+  <div id="mU">
+    <div class="no-srv" id="noSrv">
+      <h4>⚠️ 需要後端伺服器才能分析社群平台連結</h4>
+      <p>請點右上角「後端離線」按鈕，輸入伺服器網址。<br>
+      如果還沒有伺服器，請聯絡 <strong>YUYU AI 管理員</strong> 取得網址。</p>
+    </div>
+    <div class="url-row">
+      <input class="url-in" id="urlIn" type="url" placeholder="貼上 YouTube、TikTok、Instagram 連結..." onkeydown="if(event.key==='Enter')doUrl()">
+      <button class="abtn" id="loadBtn" onclick="doUrl()">分析</button>
+    </div>
+    <div class="plats">
+      <span class="plat">▶ YouTube</span><span class="plat">🎵 TikTok</span>
+      <span class="plat">📸 Instagram</span><span class="plat">📘 Facebook</span>
+      <span class="plat">🔗 MP4 直連</span>
+    </div>
+  </div>
+
+  <!-- File -->
+  <div id="mF" style="display:none">
+    <div class="dzone" id="dzone" onclick="document.getElementById('fileInput').click()" ondragover="odv(event)" ondrop="odp(event)" ondragleave="document.getElementById('dzone').classList.remove('drag')">
+      <div class="dz-ico" id="dzIco">🎬</div>
+      <h3 id="dzTtl">點擊選擇影片或拖曳到這裡</h3>
+      <small>MP4 · MOV · WebM · 建議 3 分鐘內</small>
+    </div>
+    <input type="file" id="fileInput" accept="video/*" onchange="handleFile(this.files[0])">
+  </div>
+
+  <div class="prev-card" id="prevCard">
+    <div class="prev-hd">
+      <div class="prev-name" id="prevN">—</div>
+      <div class="prev-meta"><span id="prevD">—</span><span id="prevF">—</span></div>
+    </div>
+    <video id="vid" controls crossorigin="anonymous" playsinline></video>
+    <div class="prev-ft">
+      <span class="prev-hint" id="prevH">影片載入後自動開始分析</span>
+      <button class="rbtn" onclick="resetAll()">✕ 重新選擇</button>
+    </div>
+  </div>
+
+  <div class="prog-card" id="progCard">
+    <div class="stages">
+      <div class="stg" id="s0"><div class="si">🎞️</div>提取影格</div>
+      <div class="stg" id="s1"><div class="si">🧠</div>整體分析</div>
+      <div class="stg" id="s2"><div class="si">⏱️</div>逐幀分析</div>
+      <div class="stg" id="s3"><div class="si">📋</div>整合報告</div>
+    </div>
+    <div class="pt"><div class="pf" id="pf"></div></div>
+    <div class="ptxt" id="ptxt">準備中…</div>
+  </div>
+</div>
+
+<div id="results">
+  <div class="res-h">📊 分析報告</div>
+  <div class="res-s" id="resMeta">—</div>
+  <div class="rtabs">
+    <button class="rtab active" onclick="rt('pOv',this)">🏆 總覽</button>
+    <button class="rtab" onclick="rt('pTl',this)">🎞️ 逐幀時間軸</button>
+    <button class="rtab" onclick="rt('pSu',this)">✅ 成功因素</button>
+    <button class="rtab" onclick="rt('pWk',this)">⚡ 滑點&amp;缺點</button>
+    <button class="rtab" onclick="rt('pOp',this)">🔧 優化建議</button>
+    <button class="rtab" onclick="rt('pCp',this)">📋 模仿清單</button>
+  </div>
+  <div class="rpane active" id="pOv"><div id="sumA"></div><div class="scores" id="scA"></div></div>
+  <div class="rpane" id="pTl"><div class="tl" id="tlA"></div></div>
+  <div class="rpane" id="pSu"><div class="alist" id="suA"></div></div>
+  <div class="rpane" id="pWk"><div class="alist" id="wkA"></div></div>
+  <div class="rpane" id="pOp"><div class="alist" id="opA"></div></div>
+  <div class="rpane" id="pCp"><div id="cpA"></div></div>
+</div>
+
+<!-- Key Modal -->
+<div class="mbg" id="keyModal">
+  <div class="modal">
+    <h2>🔑 Gemini API Key</h2>
+    <p>分析功能需要 Gemini API Key，只存在你的瀏覽器，不上傳到任何地方。</p>
+    <a href="https://aistudio.google.com/apikey" target="_blank">→ 免費取得 API Key（Google AI Studio）</a>
+    <input type="password" id="keyIn" placeholder="貼上 Gemini API Key…" autocomplete="off">
+    <div class="modal-r"><button class="bs" onclick="closeKeyModal()">取消</button><button class="bp" onclick="saveKey()">儲存</button></div>
+  </div>
+</div>
+
+<!-- Server Modal -->
+<div class="mbg" id="srvModal">
+  <div class="modal">
+    <h2>⚙️ 後端伺服器設定</h2>
+    <p>請輸入 YUYU AI 後端伺服器的網址。<br>聯絡管理員取得網址，或填入本機：<code style="background:var(--card2);padding:2px 6px;border-radius:4px;font-size:.73rem">http://localhost:5001</code></p>
+    <input type="url" id="srvIn" placeholder="https://your-server.onrender.com" autocomplete="off">
+    <div class="modal-r"><button class="bs" onclick="closeSrvModal()">取消</button><button class="bp" onclick="saveSrv()">儲存並測試</button></div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────
+const DEFAULT_SRV = 'https://yuyu-ai-server.onrender.com'; // 部署後換成真實網址
+
+const getSrv  = () => localStorage.getItem('yuyu_srv') || DEFAULT_SRV;
+const getKey  = () => localStorage.getItem('yuyu_key') || '';
+
+let serverOK = false, busy = false, curName = '';
+
+// ── KEY MODAL ─────────────────────────────────────
+const updKDot = () => document.getElementById('kdot').classList.toggle('ok', !!getKey());
+const openKeyModal  = () => { document.getElementById('keyIn').value = getKey(); document.getElementById('keyModal').classList.add('open'); };
+const closeKeyModal = () => document.getElementById('keyModal').classList.remove('open');
+const saveKey = () => {
+  const v = document.getElementById('keyIn').value.trim();
+  if (!v) { toast('請輸入 API Key'); return; }
+  localStorage.setItem('yuyu_key', v); updKDot(); closeKeyModal(); toast('✅ API Key 已儲存');
+};
+
+// ── SERVER MODAL ──────────────────────────────────
+const openSrvModal  = () => { document.getElementById('srvIn').value = getSrv(); document.getElementById('srvModal').classList.add('open'); };
+const closeSrvModal = () => document.getElementById('srvModal').classList.remove('open');
+const saveSrv = async () => {
+  const v = document.getElementById('srvIn').value.trim().replace(/\/$/, '');
+  if (!v) { toast('請輸入伺服器網址'); return; }
+  localStorage.setItem('yuyu_srv', v);
+  closeSrvModal(); toast('正在測試連線…');
+  await checkSrv();
+};
+
+// ── SERVER CHECK ──────────────────────────────────
+const checkSrv = async () => {
+  try {
+    const r = await fetch(getSrv() + '/health', { signal: AbortSignal.timeout(4000) });
+    const j = await r.json();
+    serverOK = j.status === 'ok';
+  } catch { serverOK = false; }
+  const b = document.getElementById('srvBadge'), t = document.getElementById('srvTxt');
+  b.className = 'srv-badge ' + (serverOK ? 'on' : 'off');
+  t.textContent = serverOK ? '後端上線' : '後端離線';
+  const isUrl = document.getElementById('mU').style.display !== 'none';
+  document.getElementById('noSrv').style.display = (!serverOK && isUrl) ? 'block' : 'none';
+};
+setInterval(checkSrv, 6000);
+
+// ── METHOD SWITCH ─────────────────────────────────
+const swM = (m) => {
+  document.getElementById('tabU').classList.toggle('active', m==='url');
+  document.getElementById('tabF').classList.toggle('active', m==='file');
+  document.getElementById('mU').style.display = m==='url' ? '' : 'none';
+  document.getElementById('mF').style.display = m==='file' ? '' : 'none';
+  document.getElementById('noSrv').style.display = (m==='url' && !serverOK) ? 'block' : 'none';
+};
+
+// ── URL ───────────────────────────────────────────
+const doUrl = async () => {
+  const url = document.getElementById('urlIn').value.trim();
+  if (!url) { toast('請貼上影片連結'); return; }
+  if (!getKey()) { openKeyModal(); return; }
+  if (!serverOK) { openSrvModal(); return; }
+  if (busy) return;
+  busy = true;
+  curName = url;
+  document.getElementById('loadBtn').disabled = true;
+  document.getElementById('prevCard').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('progCard').style.display = 'block';
+  setStg(0); setProg(5, '解析連結，下載影片中…');
+  try {
+    setProg(10, '下載影片中（約 10-30 秒）…');
+    const res = await fetch(getSrv() + '/analyze-url', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ url, api_key: getKey() }),
+      signal: AbortSignal.timeout(300000),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.error || '分析失敗');
+    setStg(3); setProg(100, '完成 ✅');
+    const d = Math.floor(data.duration);
+    document.getElementById('resMeta').textContent = `${data.title} · ${Math.floor(d/60)}:${String(d%60).padStart(2,'0')} · ${data.frame_count} 幀`;
+    render(data.overall, data.frames, data.frames_data);
+  } catch(e) { document.getElementById('ptxt').textContent = '❌ ' + e.message; }
+  document.getElementById('loadBtn').disabled = false;
+  busy = false;
+};
+
+// ── FILE ──────────────────────────────────────────
+const odv = (e) => { e.preventDefault(); document.getElementById('dzone').classList.add('drag'); };
+const odp = (e) => { e.preventDefault(); document.getElementById('dzone').classList.remove('drag'); const f=e.dataTransfer.files[0]; if(f?.type.startsWith('video/')) handleFile(f); };
+const handleFile = (f) => {
+  if (!f) return;
+  const vid = document.getElementById('vid');
+  vid.src = URL.createObjectURL(f); curName = f.name;
+  vid.onloadedmetadata = () => showPrev(f.name, vid.duration, true);
+  document.getElementById('dzone').classList.add('loaded');
+  document.getElementById('dzIco').textContent = '✅';
+  document.getElementById('dzTtl').textContent = f.name;
+};
+const showPrev = (name, dur, auto) => {
+  const fr = Math.floor(dur/3);
+  document.getElementById('prevN').textContent = name;
+  document.getElementById('prevD').textContent = `${Math.floor(dur/60)}:${String(Math.floor(dur)%60).padStart(2,'0')}`;
+  document.getElementById('prevF').textContent = `約 ${fr} 幀`;
+  document.getElementById('prevH').textContent = `將分析 ${fr} 幀（每3秒一幀）`;
+  document.getElementById('prevCard').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  if (auto) setTimeout(analyzeFile, 600);
+};
+
+const analyzeFile = async () => {
+  if (!getKey()) { openKeyModal(); return; }
+  if (busy) return;
+  busy = true;
+  document.getElementById('progCard').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  setStg(0); setProg(2,'準備提取影格…');
+  try {
+    const vid = document.getElementById('vid');
+    const frames = await extAll(vid,3);
+    setStg(1); setProg(26,'AI 整體分析中…');
+    const ki = [...new Set([0,.1,.25,.5,.75,.9,.99].map(r=>Math.min(Math.floor(r*frames.length),frames.length-1)))];
+    const kf = ki.map(i=>frames[i]);
+    const oP = [
+      {text:`你是世界頂級短影音運營師。以下是一支短影音的關鍵幀，請以繁體中文，嚴格JSON格式回應，不要任何其他文字：
+{"hook_score":0-10,"pacing_score":0-10,"visual_quality":0-10,"content_value":0-10,"platform_fit":0-10,"viral_potential":0-10,"completion_rate":"完播率","hook_type":"Hook類型","structure":"結構","summary":"整體評價100字內","success":["成功點1","成功點2","成功點3","成功點4","成功點5"],"weak":[{"t":"xx秒","issue":"問題","impact":"影響","sev":"高/中/低"}],"optimize":["建議1","建議2","建議3","建議4","建議5"],"rep":{"hook_formula":"開場公式","structure_template":"結構模板","visual_style":"視覺風格","pacing":"節奏規律","copy":["必複製1","2","3","4"],"avoid":["避免1","2","3"]}}`},
+      ...kf.flatMap(f=>[{text:`\n第${Math.floor(f.time)}秒：`},{inline_data:{mime_type:'image/jpeg',data:f.raw}}])
+    ];
+    const overall = pJ(await gemi(oP));
+    setStg(2); setProg(52,'逐幀分析中…');
+    const fr=[]; const B=5;
+    for(let i=0;i<frames.length;i+=B){
+      const b=frames.slice(i,i+B);
+      const p=[{text:`分析以下${b.length}幀，繁體中文，嚴格JSON陣列不要其他文字：[{"time":秒數,"scene":"30字","elements":"元素","energy":1-10,"slide_risk":"低/中/高","obs":"20字"}]`},
+        ...b.flatMap(f=>[{text:`\n第${Math.floor(f.time)}秒：`},{inline_data:{mime_type:'image/jpeg',data:f.raw}}])];
+      try{fr.push(...pJ(await gemi(p)));}catch{b.forEach(f=>fr.push({time:f.time,scene:'—',elements:'—',energy:5,slide_risk:'中',obs:'—'}));}
+      setProg(52+Math.round(((i+B)/frames.length)*33),`逐幀 ${Math.min(i+B,frames.length)}/${frames.length}`);
+      if(i+B<frames.length) await new Promise(r=>setTimeout(r,800));
+    }
+    setStg(3); setProg(100,'完成 ✅');
+    const d=Math.floor(document.getElementById('vid').duration);
+    document.getElementById('resMeta').textContent=`${curName} · ${Math.floor(d/60)}:${String(d%60).padStart(2,'0')} · ${fr.length} 幀`;
+    render(overall,fr,frames.map(f=>({time:f.time,data:'data:image/jpeg;base64,'+f.raw})));
+  }catch(e){document.getElementById('ptxt').textContent='❌ '+e.message;}
+  busy=false;
+};
+
+// ── FRAME EXTRACTION ─────────────────────────────
+const extFr=(vid,t)=>new Promise(res=>{
+  const c=document.createElement('canvas');c.width=640;c.height=360;
+  const x=c.getContext('2d');
+  const fn=()=>{x.drawImage(vid,0,0,640,360);const b=c.toDataURL('image/jpeg',.72);vid.removeEventListener('seeked',fn);res({time:t,data:b,raw:b.split(',')[1]});};
+  vid.addEventListener('seeked',fn);vid.currentTime=t;
+});
+const extAll=async(vid,iv=3)=>{
+  const ts=[];for(let t=0;t<vid.duration;t+=iv)ts.push(Math.min(t,vid.duration-.1));
+  const out=[];
+  for(let i=0;i<ts.length;i++){out.push(await extFr(vid,ts[i]));setProg(5+Math.round((i/ts.length)*20),`提取影格 ${i+1}/${ts.length}`);}
+  return out;
+};
+
+// ── GEMINI ────────────────────────────────────────
+const gemi=async(parts)=>{
+  const k=getKey();if(!k)throw new Error('NO_KEY');
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${k}`,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}],generationConfig:{temperature:.35,maxOutputTokens:4096}})});
+  const j=await r.json();if(j.error)throw new Error(j.error.message);
+  return j.candidates[0].content.parts[0].text;
+};
+const pJ=(raw)=>JSON.parse(raw.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim());
+
+// ── RENDER ────────────────────────────────────────
+const render=(o,frames,rawF)=>{
+  document.getElementById('results').style.display='block';
+  document.getElementById('sumA').innerHTML=`<div class="sum-card"><div class="sum-lbl">AI 運營師整體評價</div><p>${o.summary||'—'}</p><div class="chips"><span class="chip">完播率 <strong>${o.completion_rate||'—'}</strong></span><span class="chip">Hook <strong>${o.hook_type||'—'}</strong></span><span class="chip">結構 <strong>${o.structure||'—'}</strong></span></div></div>`;
+  const sd=[{l:'Hook強度',k:'hook_score',c:'#8b5cf6'},{l:'節奏感',k:'pacing_score',c:'#3b82f6'},{l:'視覺質感',k:'visual_quality',c:'#10b981'},{l:'內容價值',k:'content_value',c:'#f59e0b'},{l:'平台適配',k:'platform_fit',c:'#ec4899'},{l:'爆款潛力',k:'viral_potential',c:'#f97316'}];
+  document.getElementById('scA').innerHTML=sd.map(s=>{const v=o[s.k]||0;return`<div class="sc"><div class="sc-n" style="color:${s.c}">${v}<span style="font-size:.82rem;color:var(--soft)">/10</span></div><div class="sc-l">${s.l}</div><div class="sc-tr"><div class="sc-fi" style="width:${v*10}%;background:${s.c}"></div></div></div>`;}).join('');
+  document.getElementById('tlA').innerHTML=frames.map((f,i)=>{
+    const rk=f.slide_risk||'中',rc=rk==='高'?'rh':rk==='中'?'rm':'rl';
+    const tc=rk==='高'?'#ef4444':rk==='中'?'#f59e0b':'#10b981';
+    const tb=rk==='高'?'rgba(239,68,68,.12)':rk==='中'?'rgba(245,158,11,.12)':'rgba(16,185,129,.12)';
+    const eg=f.energy||5,img=rawF[i]?.data||'';
+    return`<div class="tlr ${rc}"><div class="tlt">${img?`<img src="${img}" loading="lazy">`:'<div style="width:100%;height:100%;background:var(--card2)"></div>'}<div class="tlt-t">${Math.floor(f.time||0)}s</div></div><div class="tli"><div class="tli-top"><span class="rtag" style="background:${tb};color:${tc}">滑走 ${rk}</span><div class="eng"><div class="engb"><div class="engf" style="width:${eg*10}%"></div></div><span class="engn">能量 ${eg}/10</span></div></div><div class="tls">${f.scene||'—'}</div><div class="tlo">${f.obs||''}</div></div></div>`;
+  }).join('');
+  document.getElementById('suA').innerHTML=(o.success||[]).map((s,i)=>`<div class="ai"><div class="ai-ic">✅</div><div class="ai-b"><h4>成功點 ${i+1}</h4><p>${s}</p></div></div>`).join('');
+  document.getElementById('wkA').innerHTML=(o.weak||[]).map(w=>{const sc=w.sev==='高'?'#ef4444':w.sev==='中'?'#f59e0b':'#10b981';const sb=w.sev==='高'?'rgba(239,68,68,.12)':w.sev==='中'?'rgba(245,158,11,.12)':'rgba(16,185,129,.12)';return`<div class="ai"><div class="ai-ic">⚡</div><div class="ai-b"><span class="sev" style="background:${sb};color:${sc}">${w.t||'—'} · 嚴重度 ${w.sev||'中'}</span><h4>${w.issue||'—'}</h4><p>${w.impact||''}</p></div></div>`;}).join('');
+  document.getElementById('opA').innerHTML=(o.optimize||[]).map((op,i)=>`<div class="ai"><div class="ai-ic">🔧</div><div class="ai-b"><h4>建議 ${i+1}</h4><p>${op}</p></div></div>`).join('');
+  const rep=o.rep||{},mk=(arr,bad)=>(arr||[]).map(el=>`<div class="clr${bad?' bad':''}"><div class="ci${bad?' bad':''}">${bad?'✗':'✓'}</div><div class="clt">${el}</div></div>`).join('');
+  document.getElementById('cpA').innerHTML=`<div class="clb"><h3>🎣 Hook 公式</h3><p style="font-size:.77rem;color:var(--soft);line-height:1.7">${rep.hook_formula||'—'}</p></div><div class="clb"><h3>🧱 結構模板</h3><p style="font-size:.77rem;color:var(--soft);line-height:1.7">${rep.structure_template||'—'}</p></div><div class="clb"><h3>✅ 必複製元素</h3>${mk(rep.copy)}</div><div class="clb"><h3>🎨 視覺風格</h3><p style="font-size:.77rem;color:var(--soft);line-height:1.7">${rep.visual_style||'—'}</p></div><div class="clb"><h3>⏱️ 節奏規律</h3><p style="font-size:.77rem;color:var(--soft);line-height:1.7">${rep.pacing||'—'}</p></div><div class="clb" style="border-color:rgba(239,68,68,.2);background:rgba(239,68,68,.03)"><h3 style="color:var(--red)">❌ 下次要避免</h3>${mk(rep.avoid,true)}</div>`;
+  setTimeout(()=>document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'}),150);
+};
+
+// ── HELPERS ───────────────────────────────────────
+const setStg=(n)=>['s0','s1','s2','s3'].forEach((id,i)=>{const el=document.getElementById(id);el.classList.remove('active','done');if(i<n)el.classList.add('done');else if(i===n)el.classList.add('active');});
+const setProg=(p,t)=>{document.getElementById('pf').style.width=p+'%';document.getElementById('ptxt').textContent=t;};
+const rt=(id,btn)=>{document.querySelectorAll('.rpane').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.rtab').forEach(t=>t.classList.remove('active'));document.getElementById(id).classList.add('active');btn.classList.add('active');};
+const toast=(msg)=>{const el=document.createElement('div');el.className='toast';el.textContent=msg;document.body.appendChild(el);setTimeout(()=>el.remove(),3000);};
+const resetAll=()=>{document.getElementById('vid').src='';['prevCard','progCard','results'].forEach(id=>document.getElementById(id).style.display='none');document.getElementById('dzone').classList.remove('loaded');document.getElementById('dzIco').textContent='🎬';document.getElementById('dzTtl').textContent='點擊選擇影片或拖曳到這裡';document.getElementById('urlIn').value='';document.getElementById('fileInput').value='';busy=false;};
+
+// Init
+updKDot(); checkSrv();
+if (!getKey()) setTimeout(openKeyModal, 800);
+</script>
+</body>
+</html>
